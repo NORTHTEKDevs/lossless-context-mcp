@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.3 - CRLF files are editable again
+
+- **The guard no longer denies every edit to a CRLF file.** Claude Code reports a Read
+  result with LF line endings whatever the file uses, and the hook hashed the raw bytes on
+  disk, so a fully read CRLF file always looked "CHANGED on disk". Guard comparisons now
+  hash the LF form on both sides (`viewHash`). Archive blobs and receipts still hash exact
+  bytes. `working_set` and `restore_context` no longer label such files as changed.
+- **One version number.** The server reported `2.0.0` in `serverInfo` while the package was
+  `2.0.2`. It now reads the version from `package.json`; `server.json` matches and a test
+  keeps them together.
+
 ## 2.0.2 - subagent edits read their own transcript
 
 Fixes every subagent Edit being denied as never-seen (observed 2026-09-04 across three

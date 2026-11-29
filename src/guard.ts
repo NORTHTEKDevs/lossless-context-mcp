@@ -16,7 +16,7 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contextRoot } from './archive.js'
-import { hashContent, normalizeKey } from './engine.js'
+import { normalizeKey, viewHash } from './engine.js'
 
 export interface SeenEntry {
   /** ms timestamp of the latest event that put this file's content in the model's view */
@@ -90,13 +90,13 @@ export function updateSeenFromLine(seen: Record<string, SeenEntry>, line: string
     (file.numLines === undefined || file.totalLines === undefined || file.numLines === file.totalLines)
   ) {
     // Full native-Read result: the exact content the model was shown → comparable hash.
-    mark(file.filePath, hashContent(file.content))
+    mark(file.filePath, viewHash(file.content))
   } else if (file && typeof file.filePath === 'string') {
     mark(file.filePath) // partial read: seen, but no comparable hash
   } else if (tur && typeof tur.filePath === 'string') {
     // Edit/Write/MultiEdit RESULT (real shape: filePath at toolUseResult top level).
     // A Write result carries the written content → that IS the post-write disk state.
-    mark(tur.filePath, typeof tur.content === 'string' ? hashContent(tur.content) : undefined)
+    mark(tur.filePath, typeof tur.content === 'string' ? viewHash(tur.content) : undefined)
   }
 
   const content = j?.message?.content
@@ -175,7 +175,7 @@ export function extractLandedEdit(line: string): { path: string; ts: number; has
   if (!tur || typeof tur !== 'object' || tur.file || typeof tur.filePath !== 'string') return null
   const ts = typeof j.timestamp === 'string' ? Date.parse(j.timestamp) : NaN
   if (Number.isNaN(ts)) return null
-  return { path: tur.filePath, ts, hash: typeof tur.content === 'string' ? hashContent(tur.content) : undefined }
+  return { path: tur.filePath, ts, hash: typeof tur.content === 'string' ? viewHash(tur.content) : undefined }
 }
 
 /** The core verdict. Pure given its inputs; every uncertain branch allows. */

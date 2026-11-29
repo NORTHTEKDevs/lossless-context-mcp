@@ -25,14 +25,14 @@ try {
   if (typeof filePath !== 'string' || typeof sessionId !== 'string') process.exit(0)
 
   const { publishEdit } = await import(pathToFileURL(join(here, '..', 'dist', 'presence.js')).href)
-  const { hashContent } = await import(pathToFileURL(join(here, '..', 'dist', 'engine.js')).href)
+  const { viewHash } = await import(pathToFileURL(join(here, '..', 'dist', 'engine.js')).href)
 
   // The edit just landed: disk state IS the post-edit content (modulo immediate races).
   let hash
   try {
     const st = statSync(filePath)
     if (st.isFile() && st.size <= Number(process.env.LOSSLESS_MAX_BYTES || 2_000_000)) {
-      hash = hashContent(readFileSync(filePath, 'utf8'))
+      hash = viewHash(readFileSync(filePath, 'utf8'))
     }
   } catch {}
   publishEdit(sessionId, typeof payload.agent_id === 'string' ? payload.agent_id : undefined, filePath, hash)

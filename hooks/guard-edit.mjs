@@ -27,7 +27,7 @@ try {
   if (typeof toolName !== 'string' || typeof filePath !== 'string' || typeof sessionId !== 'string') process.exit(0)
 
   const guard = await import(pathToFileURL(join(here, '..', 'dist', 'guard.js')).href)
-  const { hashContent, normalizeKey } = await import(pathToFileURL(join(here, '..', 'dist', 'engine.js')).href)
+  const { viewHash, normalizeKey } = await import(pathToFileURL(join(here, '..', 'dist', 'engine.js')).href)
   const coordOn = (process.env.LOSSLESS_COORD || '').toLowerCase() !== 'off'
   let presence = null
   try {
@@ -71,7 +71,7 @@ try {
   try {
     const st = statSync(filePath)
     if (st.isFile() && st.size <= Number(process.env.LOSSLESS_MAX_BYTES || 2_000_000)) {
-      disk = { exists: true, hash: hashContent(readFileSync(filePath, 'utf8')) }
+      disk = { exists: true, hash: viewHash(readFileSync(filePath, 'utf8')) }
     } else if (st.isFile()) {
       disk = { exists: true } // too big to hash cheaply — epoch rule still applies
     }

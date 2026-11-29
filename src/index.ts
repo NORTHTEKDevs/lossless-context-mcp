@@ -16,7 +16,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { readFileSync, statSync } from 'node:fs'
 import { encode } from 'gpt-tokenizer'
-import { LosslessEngine, hashContent, normalizeKey, type ReadResult } from './engine.js'
+import { LosslessEngine, hashContent, normalizeKey, viewHash, type ReadResult } from './engine.js'
 import { getEpoch } from './sentinel.js'
 import { outlineOf, renderOutline } from './outline.js'
 import { looksBinary, findSymbol, sliceLines } from './slice.js'
@@ -198,7 +198,8 @@ function readOne(path: string, opts: ReadOpts): { text: string; isError: boolean
   return { text: render(r, label), isError: false }
 }
 
-const server = new McpServer({ name: 'lossless-context', version: '2.0.0' })
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+const server = new McpServer({ name: 'lossless-context', version })
 
 server.tool(
   'read_file',
@@ -353,8 +354,8 @@ server.tool(
         stale = 'not archived (secret-pattern)'
       } else {
         try {
-          const cur = hashContent(readFileSync(r.path, 'utf8'))
-          stale = cur === r.hash ? 'current' : 'CHANGED on disk since last seen'
+          const disk = readFileSync(r.path, 'utf8')
+          stale = hashContent(disk) === r.hash || viewHash(disk) === r.hash ? 'current' : 'CHANGED on disk since last seen'
         } catch { /* unreadable: keep the 'missing on disk' label set above */ }
       }
       return `  ${r.path}  ~${r.approxTokens} tok, ${r.touches} touch(es), [${[...r.sources].join('+')}], ${stale}`
@@ -421,7 +422,7 @@ server.tool(
         continue
       }
       spent += tok
-      const changed = t.lastHash && hashContent(content) !== t.lastHash ? ' [NOTE: changed on disk since you last saw it]' : ''
+      const changed = t.lastHash && hashContent(content) !== t.lastHash && viewHash(content) !== t.lastHash ? ' [NOTE: changed on disk since you last saw it]' : ''
       const r = readOne(t.path, { force_full: false })
       parts.push(changed && !r.isError ? r.text.replace('\n', changed + '\n') : r.text)
       if (r.isError) errors++

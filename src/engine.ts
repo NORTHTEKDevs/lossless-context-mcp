@@ -46,6 +46,14 @@ export function hashContent(s: string): string {
   return createHash('sha256').update(s, 'utf8').digest('hex')
 }
 
+/** Hash for comparing what the model was SHOWN with what is on disk. Claude Code
+ *  reports a Read result with LF line endings whatever the file uses, so a raw hash
+ *  of a CRLF file never matches it. Both sides of such a comparison go through this.
+ *  Archive blobs and receipts attest exact bytes and keep using hashContent. */
+export function viewHash(s: string): string {
+  return hashContent(s.replace(/\r\n/g, '\n'))
+}
+
 /** Pure helper: backslash-normalize always, lowercase only when `caseInsensitive`. */
 export function normalizeKeyFor(p: string, caseInsensitive: boolean): string {
   const slashed = p.replace(/\\/g, '/')
