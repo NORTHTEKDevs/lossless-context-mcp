@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 let payload = {}
 try {
   payload = JSON.parse(readFileSync(0, 'utf8'))
-} catch {}
+} catch { /* unparseable payload: stays {} and the hook allows the edit (fail-open) */ }
 
 try {
   if ((process.env.LOSSLESS_GUARD || '').toLowerCase() === 'off') process.exit(0)
@@ -34,7 +34,7 @@ try {
     if (coordOn) {
       presence = await import(pathToFileURL(join(here, '..', 'dist', 'presence.js')).href)
     }
-  } catch {}
+  } catch { /* presence plane unavailable: single-session rules still apply */ }
   // Writer identity = the logical agent (session + agent_id), NOT this one-shot process.
   const agentId = typeof payload.agent_id === 'string' ? payload.agent_id : undefined
   const own = presence ? presence.loadOwnPresence(sessionId, agentId) : null
@@ -64,7 +64,7 @@ try {
       }
       guard.setOffsetFor(state, transcriptPath, offset)
       guard.saveGuardState(stateKey, state)
-    } catch {} // transcript unreadable → decide on what we have (fail-open bias below)
+    } catch { /* transcript unreadable: decide on what we have (fail-open bias below) */ }
   }
 
   let disk = { exists: false }
@@ -75,7 +75,7 @@ try {
     } else if (st.isFile()) {
       disk = { exists: true } // too big to hash cheaply — epoch rule still applies
     }
-  } catch {}
+  } catch { /* file missing or unreadable: disk stays absent and the edit is allowed */ }
 
   // 1-2: single-session rules (never-seen/epoch, drift) — the authority. The epoch here
   // is SESSION-scoped (set by this session's own PreCompact/clear), never the global
@@ -102,7 +102,7 @@ try {
         own.intents.push({ path: filePath, ts: Date.now() })
       }
       presence.saveOwnPresence(own) // always: publishes landed edits + prunes
-    } catch {} // coordination trouble must never affect the single-session verdict
+    } catch { /* coordination trouble must never affect the single-session verdict */ }
   }
 
   if (!d.allow) {
@@ -119,6 +119,6 @@ try {
     )
   }
 } catch (e) {
-  try { process.stderr.write(`[lossless-context] guard failed open: ${e?.message}\n`) } catch {}
+  try { process.stderr.write(`[lossless-context] guard failed open: ${e?.message}\n`) } catch { /* stderr closed: nowhere left to report, and the edit must proceed */ }
 }
 process.exit(0)

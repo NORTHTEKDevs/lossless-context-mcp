@@ -270,7 +270,7 @@ export function loadGuardState(sessionId: string): GuardState {
   try {
     const s = JSON.parse(readFileSync(guardStatePath(sessionId), 'utf8')) as GuardState
     if (typeof s.offset === 'number' && s.seen && typeof s.seen === 'object') return s
-  } catch {}
+  } catch { /* no state file yet, or a torn one: start empty and re-index from the transcript */ }
   return { offset: 0, seen: {} }
 }
 
@@ -300,8 +300,8 @@ export function saveGuardState(sessionId: string, state: GuardState): void {
   try {
     renameSync(tmp, target)
   } catch {
-    try { writeFileSync(target, JSON.stringify(state), 'utf8') } catch {}
-    try { unlinkSync(tmp) } catch {}
+    try { writeFileSync(target, JSON.stringify(state), 'utf8') } catch { /* state is a cache: losing this write only costs a re-index */ }
+    try { unlinkSync(tmp) } catch { /* leftover temp file is harmless */ }
   }
 }
 
